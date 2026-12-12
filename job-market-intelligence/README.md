@@ -155,6 +155,7 @@ job-market-intelligence/
 
 Le score de matching utilise les poids par défaut suivants : similarité sémantique 20 %, TF-IDF 15 %, compétences obligatoires 25 %, optionnelles 10 %, expérience 10 %, études 8 %, lieu 7 %, langues 5 %. Seuls les critères renseignés des deux côtés sont évalués, puis leurs poids sont normalisés ; le champ `coverage` indique la part des pondérations initiales effectivement évaluée. Quand le modèle sémantique local est absent, la similarité TF-IDF n'est comptée qu'une fois. Les compétences présentes à la fois dans les listes obligatoires et optionnelles sont dédupliquées.
 Le profil candidat propose des listes de villes marocaines et de régions liées : choisir une ville renseigne automatiquement sa région.
+Le candidat peut aussi importer un CV PDF ou DOCX pour préremplir les champs reconnus, puis les vérifier et les modifier avant de les enregistrer. L'analyse n'utilise pas de service externe et le fichier n'est pas enregistré par cette fonction. Les PDF scannés sans texte sélectionnable doivent être saisis manuellement.
 
 ## Démarrage rapide
 
@@ -219,7 +220,7 @@ Comptes de démonstration définis dans `.env.example` (candidat, recruteur et a
 Principaux endpoints :
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET/DELETE /api/v1/auth/me`
 - `GET /api/v1/offers` (filtres et pagination)
-- `GET/PUT /api/v1/candidates/me`, `GET /api/v1/candidates/me/applications`
+- `GET/PUT /api/v1/candidates/me`, `POST /api/v1/candidates/me/extract-cv` (préremplissage depuis un CV PDF/DOCX), `GET /api/v1/candidates/me/applications`
 - `POST /api/v1/offers/{id}/apply` (candidature avec CV PDF/DOCX, 5 Mo maximum)
 - `GET/POST /api/v1/recruiter/offers`, `GET /api/v1/recruiter/applications`
 - `GET /api/v1/recruiter/applications/{id}/cv` (le recruteur propriétaire uniquement)

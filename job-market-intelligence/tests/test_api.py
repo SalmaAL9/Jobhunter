@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from api.config import Settings
+from api.cv_parser import extract_candidate_profile
 from api.main import create_app
 from api.repository import JsonRepository
 from ml import matching
@@ -258,6 +263,128 @@ def test_registration_supports_three_roles_and_protects_admin_with_invite(api_co
     assert admin.json()["role"] == "admin"
 
 
+def test_candidate_can_extract_profile_from_docx_without_saving_cv(api_context):
+    client, repository, identities = api_context
+    candidate_email, candidate_password, candidate_id = _identity_parts(identities["candidate"])
+    token = _login(client, candidate_email, candidate_password)
+    document_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        <w:p><w:r><w:t>Data Engineer - Rabat</w:t></w:r></w:p>
+        <w:p><w:r><w:t>5 ans d'expérience en Python, SQL et Docker</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Bac+5. Langues : Français, Anglais</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Résumé professionnel</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Ingénieure data spécialisée dans les pipelines.</w:t></w:r></w:p>
+      </w:body>
+    </w:document>"""
+    cv_buffer = io.BytesIO()
+    with zipfile.ZipFile(cv_buffer, "w") as archive:
+        archive.writestr("[Content_Types].xml", "<Types/>")
+        archive.writestr("word/document.xml", document_xml)
+
+    response = client.post(
+        "/api/v1/candidates/me/extract-cv",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "cv_filename": "mon-cv.docx",
+            "cv_base64": base64.b64encode(cv_buffer.getvalue()).decode(),
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["city"] == "Rabat"
+    assert response.json()["region"] == "Rabat-Salé-Kénitra"
+    assert response.json()["role"] == "Data Engineer"
+    assert response.json()["experience_years"] == 5
+    assert response.json()["education_level"] == "Bac+5"
+    assert response.json()["languages"] == ["Français", "Anglais"]
+    assert {"Python", "SQL", "Docker"}.issubset(response.json()["skills"])
+    assert response.json()["summary"] == "Ingénieure data spécialisée dans les pipelines."
+    assert repository.get_candidate(candidate_id) is None
+
+
+def test_candidate_can_extract_profile_from_text_pdf(api_context):
+    client, _, identities = api_context
+    candidate_email, candidate_password, _ = _identity_parts(identities["candidate"])
+    token = _login(client, candidate_email, candidate_password)
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=612, height=792)
+    font = DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica"),
+    })
+    font_ref = writer._add_object(font)
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref}),
+    })
+    content = DecodedStreamObject()
+    content.set_data(
+        b"BT /F1 12 Tf 14 TL 72 720 Td (Data Engineer Rabat Python SQL) Tj "
+        b"T* (Profile) Tj "
+        b"T* (Experienced data engineer building data pipelines.) Tj ET"
+    )
+    page[NameObject("/Contents")] = writer._add_object(content)
+    pdf_buffer = io.BytesIO()
+    writer.write(pdf_buffer)
+
+    response = client.post(
+        "/api/v1/candidates/me/extract-cv",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "cv_filename": "mon-cv.pdf",
+            "cv_base64": base64.b64encode(pdf_buffer.getvalue()).decode(),
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "Data Engineer"
+    assert response.json()["city"] == "Rabat"
+    assert {"Python", "SQL"}.issubset(response.json()["skills"])
+    assert response.json()["summary"] == "Experienced data engineer building data pipelines."
+
+
+def test_candidate_cv_extraction_rejects_unsupported_and_invalid_files(api_context):
+    client, _, identities = api_context
+    candidate_email, candidate_password, _ = _identity_parts(identities["candidate"])
+    token = _login(client, candidate_email, candidate_password)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    unsupported = client.post(
+        "/api/v1/candidates/me/extract-cv",
+        headers=headers,
+        json={"cv_filename": "mon-cv.txt", "cv_base64": base64.b64encode(b"Python and profile information").decode()},
+    )
+    invalid_pdf = client.post(
+        "/api/v1/candidates/me/extract-cv",
+        headers=headers,
+        json={"cv_filename": "mon-cv.pdf", "cv_base64": base64.b64encode(b"not a valid pdf document").decode()},
+    )
+
+    assert unsupported.status_code == 400
+    assert invalid_pdf.status_code == 400
+
+
+def test_cv_city_extraction_does_not_mistake_region_for_city():
+    profile = extract_candidate_profile("Data Engineer · Python · Rabat-Salé-Kénitra")
+
+    assert "city" not in profile
+    assert "region" not in profile
+
+
+def test_cv_extraction_uses_intro_paragraph_when_summary_has_no_heading():
+    profile = extract_candidate_profile(
+        "Data Engineer\nPython, SQL\n"
+        "Experienced data engineer with five years of experience building "
+        "reliable pipelines for growing teams.\nExperience\n"
+    )
+
+    assert profile["summary"] == (
+        "Experienced data engineer with five years of experience building "
+        "reliable pipelines for growing teams."
+    )
+
+
 def test_recruiter_owned_offers_accept_private_cv_applications(api_context):
     client, repository, identities = api_context
     recruiter_email, recruiter_password, _ = _identity_parts(identities["recruiter"])
@@ -406,6 +533,32 @@ def test_role_access_and_candidate_search_minimizes_personal_data(api_context):
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert allowed.status_code == 200
+
+
+def test_dashboard_uses_live_offers_instead_of_stale_training_summary(api_context):
+    client, repository, identities = api_context
+    admin_email, admin_password, _ = _identity_parts(identities["admin"])
+    admin_token = _login(client, admin_email, admin_password)
+    repository.settings.training_report_path.write_text(
+        json.dumps({
+            "market_summary": {
+                "offers_count": 7,
+                "top_skills": [],
+                "by_sector": {},
+                "by_region": {},
+                "salary_mad": {"count": 0, "mean": None, "median": None},
+            }
+        }),
+        encoding="utf-8",
+    )
+
+    response = client.get(
+        "/api/v1/analytics/summary",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["market"]["offers_count"] == 1
 
 
 def test_admin_user_controls_audit_and_skill_alias_merge(api_context):

@@ -1,33 +1,13 @@
 [
   {
-    "id": "f2948740-350f-4575-9812-e662368002b4",
-    "email": "salmaalaoui1@gmail.com",
-    "password_hash": "scrypt$16384$8$1$Yz7NFwgq0gIuQ_1sLlhNjg==$M6lTl9_6m4oikTxtijFquUha3zZbJ9fhk3DEy9Cy9pA=",
-    "role": "candidate",
-    "active": true,
-    "consent": true,
-    "consent_at": "2026-11-08T21:43:56.741055+00:00",
-    "created_at": "2026-11-08T21:43:56.741055+00:00"
-  },
-  {
     "id": "bb410ae3-ba3c-4c72-8a69-c7b84def6917",
     "email": "bouchra@gmail.com",
-    "password_hash": "scrypt$16384$8$1$u7aKJE84xDxEBLtiEyEFVQ==$P1DvwVwl599-0umzHPXjw8Qnh-EDhQfz9D5B6BT5kLM=",
+    "password_hash": "scrypt$16384$8$1$4VKANIoVC8IX1ive224OFQ==$Uxkuz9G1ktlU3PoU2d2-Knq3PBKev1pts1Ar2WYcscU=",
     "role": "recruiter",
     "active": true,
     "consent": true,
     "consent_at": "2026-11-09T20:52:53.732291+00:00",
     "created_at": "2026-11-09T20:52:53.732291+00:00"
-  },
-  {
-    "id": "ca000492-ed98-4dba-93c9-349da10b610a",
-    "email": "lamiae@gmail.com",
-    "password_hash": "scrypt$16384$8$1$HbglIHLCv9_OJZDqVZ0YRw==$k99cUin3a0dR5LOX0H5WjG_6t3YUkakPAgYQvBgZa78=",
-    "role": "candidate",
-    "active": true,
-    "consent": true,
-    "consent_at": "2026-11-10T18:30:23.253564+00:00",
-    "created_at": "2026-11-10T18:30:23.253564+00:00"
   },
   {
     "id": "a86f273c-6f03-4139-a32d-2d57afe368a9",
@@ -48,5 +28,26 @@
     "consent": true,
     "consent_at": "2026-12-12T11:09:45.614572+00:00",
     "created_at": "2026-12-12T11:09:45.614572+00:00"
+  },
+  {
+    "id": "96c43ded-3467-46fb-aa74-112ccaf3d389",
+    "email": "fatima@gmail.com",
+    "password_hash": "scrypt$16384$8$1$ltiZI47SIcjOAaGeehMTTw==$JzSvkHUx1sMwTOQcsV0CPqt7XZLx2AgY7exEK9LZQRQ=",
+    "role": "candidate",
+    "active": false,
+    "consent": true,
+    "consent_at": "2026-12-12T13:43:42.159351+00:00",
+    "created_at": "2026-12-12T13:43:42.159351+00:00",
+    "updated_at": "2026-12-12T13:52:19.198365+00:00"
+  },
+  {
+    "id": "bb1d34ed-9a6f-4b92-9b71-10b43d128b29",
+    "email": "fatimazahra@gmail.com",
+    "password_hash": "scrypt$16384$8$1$PvTYpJjDNms1PS9bU4_zKQ==$avTnVsrg98dzfoel-QFPgjxM82ymsg_UH16WfuUfApc=",
+    "role": "admin",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-12-12T13:50:12.556464+00:00",
+    "created_at": "2026-12-12T13:50:12.556464+00:00"
   }
 ]

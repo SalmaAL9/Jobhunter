@@ -358,11 +358,9 @@ class JsonRepository:
 
     def dashboard_summary(self) -> dict[str, Any]:
         report = _read_json(self.settings.training_report_path, {})
-        summary = report.get("market_summary")
-        if not summary:
-            from ml.market_analysis import summarize_market
+        from ml.market_analysis import summarize_market
 
-            summary = summarize_market(self._offers)
+        summary = summarize_market(self.list_offers())
         return {
             "market": summary,
             "forecast": report.get("skill_demand_forecast", {}),
@@ -390,31 +388,82 @@ class MongoRepository(JsonRepository):
         self._client.admin.command("ping")
         self._database = self._client[database_name]
         self._offers_collection = self._database["offers"]
-        self._candidates_collection = self._database["candidates"]
         self._users_collection = self._database["users"]
         self._skills_collection = self._database["skills"]
         self._audit_collection = self._database["audit_logs"]
         self._matching_collection = self._database["matchings"]
         self._applications_collection = self._database["applications"]
+        self._migrate_candidate_collection(ASCENDING)
         self._offers_collection.create_index([("city", ASCENDING), ("sector", ASCENDING)])
-        self._candidates_collection.create_index([("city", ASCENDING), ("role", ASCENDING)])
-        self._candidates_collection.create_index([("skills", ASCENDING)])
-        self._users_collection.create_index("email", unique=True)
+        self._users_collection.create_index([
+            ("candidate_profile.city", ASCENDING),
+            ("candidate_profile.role", ASCENDING),
+        ])
+        self._users_collection.create_index([("candidate_profile.skills", ASCENDING)])
         self._skills_collection.create_index("name", unique=True)
         self._applications_collection.create_index(
             [("offer_id", ASCENDING), ("candidate_id", ASCENDING)], unique=True
         )
         self._seed_data_if_empty()
 
+    def _migrate_candidate_collection(self, ascending: int) -> None:
+        self._users_collection.update_many(
+            {"record_type": {"$exists": False}, "email": {"$exists": True}},
+            {"$set": {"record_type": "account"}},
+        )
+        for name, options in self._users_collection.index_information().items():
+            if (
+                options.get("key") == [("email", ascending)]
+                and options.get("unique")
+                and options.get("partialFilterExpression") != {"record_type": "account"}
+            ):
+                self._users_collection.drop_index(name)
+        self._users_collection.create_index(
+            "email",
+            unique=True,
+            partialFilterExpression={"record_type": "account"},
+        )
+        self._users_collection.create_index([
+            ("record_type", ascending),
+            ("id", ascending),
+        ])
+
+        if "candidates" not in self._database.list_collection_names():
+            return
+
+        legacy_candidates = self._database["candidates"]
+        for document in legacy_candidates.find({}):
+            candidate = self._clean(document)
+            candidate_id = str(candidate.get("id") or "").strip()
+            if not candidate_id:
+                raise RuntimeError(
+                    "Cannot migrate candidate without an id; the candidates collection was kept."
+                )
+            candidate["id"] = candidate_id
+            account = self._users_collection.find_one({
+                "record_type": "account",
+                "id": candidate_id,
+                "role": "candidate",
+            })
+            if account and candidate.get("source") != "synthetic":
+                self._users_collection.update_one(
+                    {"_id": account["_id"]},
+                    {"$set": {"candidate_profile": candidate}},
+                )
+            else:
+                self._store_candidate_profile(candidate)
+
+        legacy_candidates.drop()
+
     def _seed_data_if_empty(self) -> None:
         if self._offers_collection.count_documents({}) == 0:
             offers = _read_json(self.settings.offers_path, [])
             if offers:
                 self._offers_collection.insert_many(offers)
-        if self._candidates_collection.count_documents({}) == 0:
+        if self._users_collection.count_documents({"record_type": "candidate_profile"}) == 0:
             candidates = _read_json(self.settings.candidates_path, [])
-            if candidates:
-                self._candidates_collection.insert_many(candidates)
+            for candidate in candidates:
+                self._store_candidate_profile(candidate)
 
     @staticmethod
     def _clean(document: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -431,6 +480,22 @@ class MongoRepository(JsonRepository):
             if item is not None:
                 cleaned.append(item)
         return cleaned
+
+    def _store_candidate_profile(self, candidate: dict[str, Any]) -> None:
+        candidate_id = str(candidate.get("id") or "").strip()
+        if not candidate_id:
+            raise ValueError("Candidate profile must have an id")
+        profile = dict(candidate)
+        profile["id"] = candidate_id
+        self._users_collection.replace_one(
+            {"record_type": "candidate_profile", "id": candidate_id},
+            {
+                "id": candidate_id,
+                "record_type": "candidate_profile",
+                "candidate_profile": profile,
+            },
+            upsert=True,
+        )
 
     def list_offers(self) -> list[dict[str, Any]]:
         return self._clean_many(self._offers_collection.find({}))
@@ -449,10 +514,41 @@ class MongoRepository(JsonRepository):
         return dict(offer)
 
     def list_candidates(self) -> list[dict[str, Any]]:
-        return self._clean_many(self._candidates_collection.find({}))
+        candidates_by_id: dict[str, dict[str, Any]] = {}
+        account_profiles = self._users_collection.find({
+            "record_type": "account",
+            "role": "candidate",
+            "candidate_profile": {"$exists": True},
+        })
+        for document in account_profiles:
+            profile = document.get("candidate_profile")
+            if isinstance(profile, dict) and profile.get("id") is not None:
+                candidates_by_id[str(profile["id"])] = dict(profile)
+        profile_documents = self._users_collection.find({
+            "record_type": "candidate_profile",
+        })
+        for document in profile_documents:
+            profile = document.get("candidate_profile")
+            if isinstance(profile, dict) and profile.get("id") is not None:
+                candidates_by_id.setdefault(str(profile["id"]), dict(profile))
+        return list(candidates_by_id.values())
 
     def get_candidate(self, candidate_id: str) -> dict[str, Any] | None:
-        return self._clean(self._candidates_collection.find_one({"id": candidate_id}))
+        account = self._users_collection.find_one({
+            "record_type": "account",
+            "id": candidate_id,
+            "role": "candidate",
+            "candidate_profile": {"$exists": True},
+        })
+        if account:
+            return dict(account["candidate_profile"])
+        document = self._users_collection.find_one({
+            "record_type": "candidate_profile",
+            "id": candidate_id,
+        })
+        if document is None:
+            return None
+        return dict(document["candidate_profile"])
 
     def list_applications(self) -> list[dict[str, Any]]:
         return self._clean_many(self._applications_collection.find({}))
@@ -470,21 +566,53 @@ class MongoRepository(JsonRepository):
         return dict(application)
 
     def save_candidate(self, candidate: dict[str, Any]) -> dict[str, Any]:
-        self._candidates_collection.replace_one(
-            {"id": candidate["id"]}, candidate, upsert=True
-        )
-        return dict(candidate)
+        profile = dict(candidate)
+        profile["id"] = str(profile["id"])
+        account = self._users_collection.find_one({
+            "record_type": "account",
+            "id": profile["id"],
+            "role": "candidate",
+        })
+        if account:
+            self._users_collection.update_one(
+                {"_id": account["_id"]},
+                {"$set": {"candidate_profile": profile}},
+            )
+        else:
+            self._store_candidate_profile(profile)
+        return profile
 
     def delete_candidate(self, candidate_id: str) -> bool:
-        deleted = self._candidates_collection.delete_one({"id": candidate_id}).deleted_count > 0
+        account = self._users_collection.find_one({
+            "record_type": "account",
+            "id": candidate_id,
+            "role": "candidate",
+            "candidate_profile": {"$exists": True},
+        })
+        if account:
+            deleted = self._users_collection.update_one(
+                {"_id": account["_id"]},
+                {"$unset": {"candidate_profile": ""}},
+            ).modified_count > 0
+        else:
+            deleted = self._users_collection.delete_one({
+                "record_type": "candidate_profile",
+                "id": candidate_id,
+            }).deleted_count > 0
         self._applications_collection.delete_many({"candidate_id": candidate_id})
         return deleted
 
     def get_user_by_email(self, email: str) -> dict[str, Any] | None:
-        return self._clean(self._users_collection.find_one({"email": email}))
+        return self._clean(self._users_collection.find_one({
+            "record_type": "account",
+            "email": email,
+        }))
 
     def get_user(self, user_id: str) -> dict[str, Any] | None:
-        return self._clean(self._users_collection.find_one({"id": user_id}))
+        return self._clean(self._users_collection.find_one({
+            "record_type": "account",
+            "id": user_id,
+        }))
 
     def create_user(
         self,
@@ -497,6 +625,7 @@ class MongoRepository(JsonRepository):
         now = datetime.now(timezone.utc).isoformat()
         user = {
             "id": user_id or str(uuid4()),
+            "record_type": "account",
             "email": email,
             "password_hash": hash_password(password),
             "role": role,
@@ -513,12 +642,18 @@ class MongoRepository(JsonRepository):
 
     def update_user(self, user_id: str, updates: dict[str, Any]) -> dict[str, Any] | None:
         updates["updated_at"] = datetime.now(timezone.utc).isoformat()
-        self._users_collection.update_one({"id": user_id}, {"$set": updates})
+        self._users_collection.update_one(
+            {"record_type": "account", "id": user_id},
+            {"$set": updates},
+        )
         return self.get_user(user_id)
 
     def delete_user(self, user_id: str) -> bool:
         user = self.get_user(user_id)
-        deleted = self._users_collection.delete_one({"id": user_id}).deleted_count > 0
+        deleted = self._users_collection.delete_one({
+            "record_type": "account",
+            "id": user_id,
+        }).deleted_count > 0
         if user and user.get("role") == "recruiter":
             owned_offers = list(self._offers_collection.find({"owner_id": user_id}, {"id": 1}))
             offer_ids = [str(offer["id"]) for offer in owned_offers]
@@ -527,7 +662,9 @@ class MongoRepository(JsonRepository):
         return deleted
 
     def list_users(self) -> list[dict[str, Any]]:
-        return self._clean_many(self._users_collection.find({}))
+        return self._clean_many(
+            self._users_collection.find({"record_type": "account"})
+        )
 
     def seed_demo_users(self) -> None:
         for account in self.settings.demo_accounts:
@@ -579,11 +716,9 @@ class MongoRepository(JsonRepository):
 
     def dashboard_summary(self) -> dict[str, Any]:
         report = _read_json(self.settings.training_report_path, {})
-        summary = report.get("market_summary")
-        if not summary:
-            from ml.market_analysis import summarize_market
+        from ml.market_analysis import summarize_market
 
-            summary = summarize_market(self.list_offers())
+        summary = summarize_market(self.list_offers())
         return {
             "market": summary,
             "forecast": report.get("skill_demand_forecast", {}),

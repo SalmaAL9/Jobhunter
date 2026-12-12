@@ -46,6 +46,17 @@ export interface CandidateProfile {
   status?: string;
 }
 
+export interface ExtractedCandidateProfile {
+  city?: string;
+  region?: string;
+  role?: string;
+  experience_years?: number;
+  education_level?: string;
+  languages?: string[];
+  skills?: string[];
+  summary?: string;
+}
+
 export interface MatchResult {
   offer_id: string;
   candidate_id: string;
@@ -150,7 +161,7 @@ export async function apiRequest<T>(
     response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
     const error = new Error(
-      "Impossible de joindre l’API. Vérifiez que le backend tourne sur le port 8000.",
+      "Impossible de joindre l’API. Vérifiez que le backend est démarré et accessible.",
     ) as ApiError;
     throw error;
   }

@@ -59,6 +59,11 @@ class CandidateProfileUpdate(APIModel):
     summary: str | None = Field(default=None, max_length=5000)
 
 
+class CVProfileExtractRequest(APIModel):
+    cv_filename: str = Field(min_length=5, max_length=255)
+    cv_base64: str = Field(min_length=16, max_length=7_000_000)
+
+
 class OfferCreate(APIModel):
     title: str = Field(min_length=2, max_length=200)
     company: str = Field(min_length=2, max_length=200)

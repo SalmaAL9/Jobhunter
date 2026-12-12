@@ -9,6 +9,7 @@ matplotlib>=3.8
 mlxtend>=0.23
 fastapi>=0.110
 uvicorn[standard]>=0.27
+pypdf>=5.0.0
 PyJWT>=2.8
 python-dotenv>=1.0
 pymongo>=4.6

@@ -1,12 +1,12 @@
 {
   "source_count": 3,
-  "offers_count": 119,
-  "real_offers_count": 119,
+  "offers_count": 112,
+  "real_offers_count": 112,
   "fallback_offers_count": 0,
   "sources": {
     "dreamjob": {
       "status": "updated",
-      "offers": 46,
+      "offers": 39,
       "retained": 0,
       "error": null
     },
@@ -24,6 +24,7 @@
     }
   },
   "catalog_offer_ids": [
+    "dreamjob-e64aa70610babdd7",
     "dreamjob-a2e9693695eb0f18",
     "dreamjob-42bd0470daa22860",
     "dreamjob-fc8455d5eda511a4",
@@ -62,14 +63,6 @@
     "dreamjob-0cf9bf4aff19c979",
     "dreamjob-72925501102cb177",
     "dreamjob-6c874e4a9c6cdbec",
-    "dreamjob-27dd3fb78e873dd3",
-    "dreamjob-554e9d88c8c52245",
-    "dreamjob-cd1eee6bab791419",
-    "dreamjob-cd6b62f752492c37",
-    "dreamjob-1c056689ba02959a",
-    "dreamjob-83e165b818ee5010",
-    "dreamjob-3562a9e31a7eb0dc",
-    "dreamjob-22332c8c3b81d64c",
     "emploi-public-f15f83f3b980178d",
     "emploi-public-ae5964beb1f37a19",
     "emploi-public-5a547cbbad6b83e9",
@@ -144,5 +137,5 @@
     "emploisco-896746466002bbba",
     "emploisco-dc4deef678bf132c"
   ],
-  "generated_at": "2026-12-12T13:32:49+00:00"
+  "generated_at": "2026-12-12T15:59:13+00:00"
 }

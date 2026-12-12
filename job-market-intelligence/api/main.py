@@ -21,11 +21,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from api.config import Settings
+from api.cv_parser import extract_candidate_profile, extract_cv_text
 from api.repository import PERSONAL_FIELDS, JsonRepository, MongoRepository, create_repository
 from api.schemas import (
     ApplicationCreate,
     AdminUserCreate,
     AdminUserUpdate,
+    CVProfileExtractRequest,
     CandidateProfileUpdate,
     LoginRequest,
     OfferCreate,
@@ -479,6 +481,21 @@ def create_app(
         if candidate is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate profile not found")
         return _candidate_public(candidate)
+
+    @app.post("/api/v1/candidates/me/extract-cv", tags=["candidates"])
+    def extract_my_profile_from_cv(
+        payload: CVProfileExtractRequest,
+        _user: dict[str, Any] = Depends(require_roles(Role.candidate)),
+    ) -> dict[str, Any]:
+        try:
+            content = base64.b64decode(payload.cv_base64, validate=True)
+            text = extract_cv_text(payload.cv_filename, content)
+            return extract_candidate_profile(text)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
 
     @app.put("/api/v1/candidates/me", tags=["candidates"])
     def update_my_candidate_profile(

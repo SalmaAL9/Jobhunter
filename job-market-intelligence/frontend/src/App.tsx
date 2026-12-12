@@ -64,6 +64,7 @@ import {
   type ApiError,
   type CandidateProfile,
   type CandidateResult,
+  type ExtractedCandidateProfile,
   type DashboardSummary,
   type MatchResult,
   type Offer,
@@ -696,6 +697,7 @@ function HomePage({ user }: { user: User }) {
     ? offers.filter((offer) => offer.skills.some((skill) => profileQuery.data?.skills.includes(skill))).length
     : 0;
   const topSkills = analytics?.market.top_skills ?? countSkills(offers);
+  const meanSalary = analytics?.market.salary_mad.mean ?? estimateMeanSalary(offers);
   const regionalData = Object.entries(analytics?.market.by_region ?? countFields(offers, "region"))
     .map(([name, value]) => ({ name: shortLabel(name), value }))
     .slice(0, 5);
@@ -717,7 +719,9 @@ function HomePage({ user }: { user: User }) {
       <div className="stat-grid">
         <StatCard label="Offres actives" value={formatNumber(totalOffers)} foot="Dans le marché marocain" icon={BriefcaseBusiness} />
         <StatCard label={user.role === "candidate" ? "Correspondances" : isRecruiter ? "Mes offres" : "Régions couvertes"} value={user.role === "candidate" ? formatNumber(matchingCount) : isRecruiter ? formatNumber(recruiterOffers.data?.total ?? 0) : formatNumber(Object.keys(analytics?.market.by_region ?? countFields(offers, "region")).length)} foot={user.role === "candidate" ? "Partagent au moins une compétence" : isRecruiter ? "Offres publiées par vous" : "Avec des offres publiées"} icon={Sparkles} />
-        <StatCard label="Salaire moyen" value={formatMoney(analytics?.market.salary_mad.mean ?? estimateMeanSalary(offers))} foot="Valeurs publiées, en MAD" icon={Activity} />
+        {meanSalary != null && (
+          <StatCard label="Salaire moyen" value={formatMoney(meanSalary)} foot="Valeurs publiées, en MAD" icon={Activity} />
+        )}
         <StatCard label={user.role === "candidate" ? "Candidatures envoyées" : isRecruiter ? "Candidatures reçues" : "Compétences suivies"} value={user.role === "candidate" ? formatNumber(candidateApplications.data?.total ?? 0) : isRecruiter ? formatNumber(recruiterApplications.data?.total ?? 0) : formatNumber(topSkills.length)} foot={user.role === "candidate" ? "Avec votre CV" : isRecruiter ? "À vos offres" : "Dans le référentiel analysé"} icon={ClipboardList} accent />
       </div>
       {offersQuery.isLoading ? <LoadingPage label="Chargement des données…" /> : (
@@ -1111,6 +1115,8 @@ function ProfilePage({ user }: { user: User }) {
     summary: "",
   });
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  const cvInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (profileQuery.isSuccess && !profileLoaded) {
       if (profileQuery.data) {
@@ -1135,6 +1141,29 @@ function ProfilePage({ user }: { user: User }) {
       await queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
     },
   });
+  const extractCvMutation = useMutation({
+    mutationFn: async (file: File) => {
+      return apiRequest<ExtractedCandidateProfile>("/api/v1/candidates/me/extract-cv", {
+        method: "POST",
+        body: JSON.stringify({ cv_filename: file.name, cv_base64: await fileToBase64(file) }),
+      });
+    },
+    onSuccess: (profile) => {
+      setForm((current) => ({
+        ...current,
+        city: profile.city ?? current.city,
+        region: profile.region ?? current.region,
+        role: profile.role ?? current.role,
+        experience_years: profile.experience_years ?? current.experience_years,
+        education_level: profile.education_level ?? current.education_level,
+        languagesText: profile.languages?.join(", ") ?? current.languagesText,
+        skillsText: profile.skills?.join(", ") ?? current.skillsText,
+        summary: profile.summary ?? current.summary,
+      }));
+      setCvFile(null);
+      if (cvInputRef.current) cvInputRef.current.value = "";
+    },
+  });
   const deleteMutation = useMutation({
     mutationFn: () => apiRequest<void>("/api/v1/auth/me", { method: "DELETE" }),
     onSuccess: () => { logout(); window.location.reload(); },
@@ -1154,10 +1183,28 @@ function ProfilePage({ user }: { user: User }) {
       {profileQuery.isError && <QueryError error={profileQuery.error} retry={() => void profileQuery.refetch()} />}
       {saveMutation.isError && <QueryError error={saveMutation.error} />}
       {saveMutation.isSuccess && <div className="success-banner">Votre profil a été enregistré.</div>}
+      {extractCvMutation.isError && <QueryError error={extractCvMutation.error} />}
+      {extractCvMutation.isSuccess && <div className="success-banner">Profil prérempli depuis le CV. Vérifiez les informations avant de les enregistrer.</div>}
       {deleteMutation.isError && <QueryError error={deleteMutation.error} />}
       <div className="dashboard-grid" style={{ alignItems: "start" }}>
         <section className="card card-pad">
           <div className="card-title-row"><div><h2 className="card-title">Informations professionnelles</h2><div className="card-subtitle">Ces données servent au matching, pas à l’affichage public.</div></div><ShieldCheck size={17} color="#087f78" /></div>
+          <div className="field section-spacer">
+            <label htmlFor="profile-cv">Préremplir à partir de votre CV (facultatif)</label>
+            <div className="card-subtitle">Sélectionnez un PDF ou DOCX pour préremplir automatiquement les champs, sans enregistrer le fichier. Vérifiez et modifiez les informations ; vous pouvez aussi remplir le formulaire manuellement.</div>
+            <div className="form-grid" style={{ gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "end", marginTop: 10 }}>
+              <input ref={cvInputRef} id="profile-cv" className="input" type="file" disabled={extractCvMutation.isPending} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                setCvFile(file);
+                extractCvMutation.reset();
+                if (file) extractCvMutation.mutate(file);
+              }} />
+              {cvFile && extractCvMutation.isError && (
+                <button className="btn btn-secondary" type="button" onClick={() => extractCvMutation.mutate(cvFile)}>Réessayer</button>
+              )}
+            </div>
+            {extractCvMutation.isPending && <div className="card-subtitle" role="status">Analyse du CV en cours…</div>}
+          </div>
           <form onSubmit={(event) => {
             event.preventDefault();
             saveMutation.mutate({
@@ -1548,13 +1595,14 @@ function AnalyticsPage() {
     return row;
   });
   const forecastSkills = (data.forecast.forecast ?? []).slice(0, 4).map((item) => item.skill);
-  const bestClassifier = Object.entries(data.model_evaluation.classification).sort((a, b) => b[1].f1_macro_mean - a[1].f1_macro_mean)[0];
   return (
     <>
-      <PageHeading eyebrow="Tableau de bord administrateur" title="Le marché marocain, en mouvement." description="Indicateurs descriptifs, signaux de croissance et qualité des modèles d’analyse." action={<span className="badge green"><Activity size={12} style={{ marginRight: 5 }} />Données du rapport</span>} />
+      <PageHeading eyebrow="Tableau de bord administrateur" title="Le marché marocain, en mouvement." description="Indicateurs descriptifs et signaux de croissance du marché." action={<span className="badge green"><Activity size={12} style={{ marginRight: 5 }} />Données du rapport</span>} />
       <div className="stat-grid">
         <StatCard label="Offres analysées" value={formatNumber(data.market.offers_count)} foot="Dataset nettoyé" icon={BriefcaseBusiness} />
-        <StatCard label="Salaire médian" value={formatMoney(data.market.salary_mad.median)} foot={`${data.market.salary_mad.count} salaires publiés`} icon={Activity} />
+        {data.market.salary_mad.median != null && (
+          <StatCard label="Salaire médian" value={formatMoney(data.market.salary_mad.median)} foot={`${data.market.salary_mad.count} salaires publiés`} icon={Activity} />
+        )}
         <StatCard label="Régions couvertes" value={formatNumber(Object.keys(data.market.by_region).length)} foot="Régions avec annonces actives" icon={MapPin} />
         <StatCard label="Clusters emploi" value={formatNumber(data.clusters.length)} foot="Segmentation offres et profils" icon={ChartNoAxesCombined} accent />
       </div>
@@ -1603,14 +1651,6 @@ function AnalyticsPage() {
           ) : <EmptyState title="Historique insuffisant" text="La prévision apparaîtra avec des séries mensuelles exploitables." />}
         </section>
       </div>
-      <section className="card card-pad section-spacer">
-        <div className="card-title-row"><div><h2 className="card-title">Évaluation des modèles</h2><div className="card-subtitle">Résultats sauvegardés par le pipeline ML</div></div><Sparkles size={16} color="#087f78" /></div>
-        <div className="stat-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
-          <StatCard label="Classifieur retenu" value={bestClassifier?.[0]?.replaceAll("_", " ") ?? "—"} foot={bestClassifier ? `F1 macro CV ${(bestClassifier[1].f1_macro_mean * 100).toFixed(1)} %` : "Aucune évaluation enregistrée"} icon={Gauge} />
-          <StatCard label="MAE régression salaire" value={formatMoney(data.model_evaluation.salary_regression.cv_mae_mad)} foot="Validation croisée, MAD" icon={Activity} />
-          <StatCard label="Segments marché" value={formatNumber(data.clusters.length)} foot="K-Means + étiquettes dominantes" icon={ChartNoAxesCombined} />
-        </div>
-      </section>
     </>
   );
 }
