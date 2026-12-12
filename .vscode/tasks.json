@@ -1,0 +1,38 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Jobhunter API (port 8000)",
+			"type": "shell",
+			"command": "D:\\Jobhunter\\job-market-intelligence\\.venv\\Scripts\\python.exe",
+			"args": [
+				"-u",
+				"-m",
+				"uvicorn",
+				"--app-dir",
+				"D:\\Jobhunter\\job-market-intelligence",
+				"api.main:app",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"8000"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Stop Jobhunter API for reload",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-NonInteractive",
+				"-Command",
+				"Stop-Process -Id 27808 -Force"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

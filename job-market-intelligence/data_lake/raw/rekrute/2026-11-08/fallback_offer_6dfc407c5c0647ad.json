@@ -1,0 +1,27 @@
+{
+  "id": "rekrute-002",
+  "source": "rekrute",
+  "title": "Machine Learning Engineer",
+  "company": "Yassir",
+  "city": "Casablanca",
+  "region": "Casablanca-Settat",
+  "sector": "Start-up / Tech",
+  "contract_type": "CDI",
+  "salary": "22000-30000 MAD",
+  "experience_required": "3 à 6 ans",
+  "education_level": "Ingénieur / Bac+5",
+  "description": "Développement de modèles de scoring et de recommandation sur des données transactionnelles et de mobilité, travail sur des cas d'usage appliqués à l'Afrique du Nord.",
+  "skills": [
+    "Python",
+    "Scikit-learn",
+    "MLOps",
+    "Docker",
+    "SQL"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-05",
+  "url": "https://example.com/rekrute/offer/002"
+}

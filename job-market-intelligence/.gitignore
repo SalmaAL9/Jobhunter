@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+data_lake/processed/api_users.json
+data_lake/processed/api_skills.json
+data_lake/processed/api_audit.json
+data_lake/processed/api_applications.json
+data_lake/processed/api_recruiter_offers.json
+frontend/node_modules/
+frontend/dist/

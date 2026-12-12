@@ -1,0 +1,27 @@
+{
+  "id": "novojob-001",
+  "source": "novojob",
+  "title": "Data Analyst",
+  "company": "Maroc Telecom",
+  "city": "Casablanca",
+  "region": "Casablanca-Settat",
+  "sector": "Télécom",
+  "contract_type": "CDD",
+  "salary": "12000-18000 MAD",
+  "experience_required": "1 à 3 ans",
+  "education_level": "Bac+3",
+  "description": "Analyse de données commerciales, dashboards, reporting et A/B testing pour la performance marketing et la segmentation client.",
+  "skills": [
+    "SQL",
+    "Power BI",
+    "Excel",
+    "Business Intelligence",
+    "Python"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-04",
+  "url": "https://example.com/novojob/offer/001"
+}

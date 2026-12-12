@@ -1,0 +1,94 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set MongoDB admin username in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set MongoDB admin password in .env}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-job_market}
+      POSTGRES_USER: ${POSTGRES_USER:?Set PostgreSQL username in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set PostgreSQL password in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      JOB_MARKET_ROOT: /app
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-job-market-intelligence}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      STORAGE_BACKEND: mongo
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/?authSource=admin
+      MONGO_DATABASE: ${MONGO_DATABASE:-job_market}
+      SEED_DEMO_USERS: ${SEED_DEMO_USERS:-true}
+      DEMO_CANDIDATE_EMAIL: ${DEMO_CANDIDATE_EMAIL:?Set demo accounts in .env}
+      DEMO_CANDIDATE_PASSWORD: ${DEMO_CANDIDATE_PASSWORD:?Set demo accounts in .env}
+      DEMO_RECRUITER_EMAIL: ${DEMO_RECRUITER_EMAIL:?Set demo accounts in .env}
+      DEMO_RECRUITER_PASSWORD: ${DEMO_RECRUITER_PASSWORD:?Set demo accounts in .env}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:?Set demo accounts in .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Set demo accounts in .env}
+      ADMIN_INVITE_CODE: ${ADMIN_INVITE_CODE:-}
+    volumes:
+      - ./data_lake:/app/data_lake
+      - ./ml/artifacts:/app/ml/artifacts:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "8000:8000"
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+  scraper:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    profiles: ["jobs"]
+    command: ["python", "-m", "scraping.runner", "--site", "all", "--require-real"]
+    environment:
+      JOB_MARKET_LAKE_ROOT: /app/data_lake
+      JOB_MARKET_REQUEST_DELAY_SEC: "2.5"
+      JOB_MARKET_USER_AGENT: "JobMarketIntelligence/1.0"
+    volumes:
+      - ./data_lake:/app/data_lake
+
+volumes:
+  mongo_data:
+  postgres_data:

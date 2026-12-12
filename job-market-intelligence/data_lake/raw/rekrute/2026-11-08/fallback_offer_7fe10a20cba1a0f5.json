@@ -1,0 +1,27 @@
+{
+  "id": "rekrute-001",
+  "source": "rekrute",
+  "title": "Python Developer",
+  "company": "Bank Al-Maghrib Innovation Labs",
+  "city": "Rabat",
+  "region": "Rabat-Salé-Kénitra",
+  "sector": "Finance & Digital",
+  "contract_type": "CDI",
+  "salary": "16000-22000 MAD",
+  "experience_required": "2 à 4 ans",
+  "education_level": "Bac+3 / Bac+5",
+  "description": "Nous recherchons un développeur Python pour concevoir des API, automatiser des tâches ETL et améliorer l'architecture de données des services bancaires innovants.",
+  "skills": [
+    "Python",
+    "FastAPI",
+    "SQL",
+    "Docker",
+    "API"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-02",
+  "url": "https://example.com/rekrute/offer/001"
+}

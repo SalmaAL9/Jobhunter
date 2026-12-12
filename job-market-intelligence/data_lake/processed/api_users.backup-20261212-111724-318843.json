@@ -1,0 +1,52 @@
+[
+  {
+    "id": "f2948740-350f-4575-9812-e662368002b4",
+    "email": "salmaalaoui1@gmail.com",
+    "password_hash": "scrypt$16384$8$1$Yz7NFwgq0gIuQ_1sLlhNjg==$M6lTl9_6m4oikTxtijFquUha3zZbJ9fhk3DEy9Cy9pA=",
+    "role": "candidate",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-11-08T21:43:56.741055+00:00",
+    "created_at": "2026-11-08T21:43:56.741055+00:00"
+  },
+  {
+    "id": "bb410ae3-ba3c-4c72-8a69-c7b84def6917",
+    "email": "bouchra@gmail.com",
+    "password_hash": "scrypt$16384$8$1$u7aKJE84xDxEBLtiEyEFVQ==$P1DvwVwl599-0umzHPXjw8Qnh-EDhQfz9D5B6BT5kLM=",
+    "role": "recruiter",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-11-09T20:52:53.732291+00:00",
+    "created_at": "2026-11-09T20:52:53.732291+00:00"
+  },
+  {
+    "id": "ca000492-ed98-4dba-93c9-349da10b610a",
+    "email": "lamiae@gmail.com",
+    "password_hash": "scrypt$16384$8$1$HbglIHLCv9_OJZDqVZ0YRw==$k99cUin3a0dR5LOX0H5WjG_6t3YUkakPAgYQvBgZa78=",
+    "role": "candidate",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-11-10T18:30:23.253564+00:00",
+    "created_at": "2026-11-10T18:30:23.253564+00:00"
+  },
+  {
+    "id": "a86f273c-6f03-4139-a32d-2d57afe368a9",
+    "email": "salma@gmail.com",
+    "password_hash": "scrypt$16384$8$1$uaiUEsf-YhWY7xs_wDZjiQ==$Gmf4E3vT_4SW9XuacZzo5t5DlmgD7TDBZ7_5hmdr0qU=",
+    "role": "candidate",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-11-30T11:24:16.148756+00:00",
+    "created_at": "2026-11-30T11:24:16.148756+00:00"
+  },
+  {
+    "id": "c8f4c067-b00a-44eb-a340-c73148a7d930",
+    "email": "fati@gmail.com",
+    "password_hash": "scrypt$16384$8$1$u9h8Gn0KDpqEI-yfDb9oCQ==$rLP_0WbNe-n5G17Tfl7m6H2edYs961jvAk834g1AyBA=",
+    "role": "recruiter",
+    "active": true,
+    "consent": true,
+    "consent_at": "2026-12-12T11:09:45.614572+00:00",
+    "created_at": "2026-12-12T11:09:45.614572+00:00"
+  }
+]

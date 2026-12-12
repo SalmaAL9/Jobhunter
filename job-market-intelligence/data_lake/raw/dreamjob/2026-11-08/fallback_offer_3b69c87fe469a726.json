@@ -1,0 +1,27 @@
+{
+  "id": "dreamjob-001",
+  "source": "dreamjob",
+  "title": "Data Engineer",
+  "company": "OCP Group",
+  "city": "Jorf Lasfar",
+  "region": "Casablanca-Settat",
+  "sector": "Industrie / Mining",
+  "contract_type": "CDI",
+  "salary": "20000-28000 MAD",
+  "experience_required": "3 à 5 ans",
+  "education_level": "Ingénieur / Bac+5",
+  "description": "Mise en place d'un pipeline de données, ingestion de flux IoT et modélisation Star Schema pour l'optimisation des opérations industrielles.",
+  "skills": [
+    "Spark",
+    "Python",
+    "Kafka",
+    "PostgreSQL",
+    "ETL"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-03",
+  "url": "https://example.com/dreamjob/offer/001"
+}

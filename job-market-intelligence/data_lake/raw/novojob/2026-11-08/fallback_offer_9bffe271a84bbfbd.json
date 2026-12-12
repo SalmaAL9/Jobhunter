@@ -1,0 +1,27 @@
+{
+  "id": "novojob-002",
+  "source": "novojob",
+  "title": "DevOps Engineer",
+  "company": "Axa Maroc",
+  "city": "Casablanca",
+  "region": "Casablanca-Settat",
+  "sector": "Assurance",
+  "contract_type": "CDI",
+  "salary": "18000-24000 MAD",
+  "experience_required": "2 à 5 ans",
+  "education_level": "Bac+3 / Bac+5",
+  "description": "Administration des environnements cloud, automatisation CI/CD, monitoring et sécurité sur le parc applicatif.",
+  "skills": [
+    "Docker",
+    "Kubernetes",
+    "Linux",
+    "Terraform",
+    "CI/CD"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-01",
+  "url": "https://example.com/novojob/offer/002"
+}

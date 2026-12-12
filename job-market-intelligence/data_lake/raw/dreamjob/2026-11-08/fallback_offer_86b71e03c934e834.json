@@ -1,0 +1,27 @@
+{
+  "id": "dreamjob-002",
+  "source": "dreamjob",
+  "title": "Business Intelligence Analyst",
+  "company": "PwC Maroc",
+  "city": "Marrakech",
+  "region": "Marrakech-Safi",
+  "sector": "Conseil / Consulting",
+  "contract_type": "CDI",
+  "salary": "15000-21000 MAD",
+  "experience_required": "2 à 4 ans",
+  "education_level": "Bac+5",
+  "description": "Pilotage de projets BI, modélisation de données, automatisation de reporting pour les opérations de conseil et d'audit.",
+  "skills": [
+    "SQL",
+    "Power BI",
+    "Data Modeling",
+    "Excel",
+    "Python"
+  ],
+  "languages": [
+    "Français",
+    "Anglais"
+  ],
+  "publication_date": "2026-11-06",
+  "url": "https://example.com/dreamjob/offer/002"
+}

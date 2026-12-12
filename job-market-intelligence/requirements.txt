@@ -1,0 +1,17 @@
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+faker>=30.0.0
+pandas>=2.2.0
+pytest>=8.3.0
+scikit-learn>=1.4
+joblib>=1.3
+matplotlib>=3.8
+mlxtend>=0.23
+fastapi>=0.110
+uvicorn[standard]>=0.27
+PyJWT>=2.8
+python-dotenv>=1.0
+pymongo>=4.6
+httpx>=0.27
+psycopg[binary]>=3.2
+truststore>=0.10.5,<1

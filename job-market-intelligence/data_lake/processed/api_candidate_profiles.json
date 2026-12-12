@@ -1,0 +1,59 @@
+[
+  {
+    "city": "Kénitra",
+    "region": "Rabat-Salé-Kénitra",
+    "role": "Data Engineer",
+    "experience_years": 0,
+    "education_level": "Bac+5",
+    "languages": [
+      "Français",
+      "Arabe",
+      "Anglais"
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "PostgreSQL",
+      "Pandas",
+      "Spark",
+      "Azure",
+      "Business Intelligence",
+      "API",
+      "AWS",
+      "Airflow",
+      "CI/CD",
+      "DevOps",
+      "Django",
+      "Docker",
+      "ETL",
+      "Excel",
+      "FastAPI",
+      "Flask",
+      "Java",
+      "JavaScript",
+      "Kubernetes",
+      "Machine Learning",
+      "Node.js",
+      "Power BI",
+      "React Tableau",
+      "TypeScript"
+    ],
+    "summary": "Je suis passionnée par le monde data et l'analyse des données pour répondre aux besoins.",
+    "created_at": null,
+    "id": "a86f273c-6f03-4139-a32d-2d57afe368a9",
+    "source": "consented_user",
+    "status": "active"
+  },
+  {
+    "id": "96c43ded-3467-46fb-aa74-112ccaf3d389",
+    "source": "consented_user",
+    "status": "active",
+    "city": "",
+    "region": "",
+    "role": "",
+    "experience_years": 0,
+    "education_level": "",
+    "languages": [],
+    "skills": []
+  }
+]
